@@ -2,11 +2,25 @@ import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+/**
+ * Optional, read at build time: the Central CMS media origin (e.g. https://media.example.com), added
+ * to the image allow-lists below so CMS article images can show. Unset leaves both lists as they are.
+ */
+const cmsMedia = ((value) => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+  } catch {
+    return null;
+  }
+})(process.env.CENTRAL_CMS_MEDIA_ORIGIN?.trim());
+
 const cspHeader = `
   default-src 'self';
   script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''};
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com;
+  img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com${cmsMedia ? ` ${cmsMedia.origin}` : ''};
   font-src 'self' https://fonts.gstatic.com data:;
   connect-src 'self';
   frame-ancestors 'self';
@@ -67,6 +81,15 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'res.cloudinary.com',
       },
+      ...(cmsMedia
+        ? [
+            {
+              protocol: cmsMedia.protocol === 'http:' ? ('http' as const) : ('https' as const),
+              hostname: cmsMedia.hostname,
+              ...(cmsMedia.port && { port: cmsMedia.port }),
+            },
+          ]
+        : []),
     ],
   },
   async headers() {

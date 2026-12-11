@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
 import { getBaseUrl, getCanonicalUrl } from '@/lib/seo/config';
 import { EDITORIAL_CATEGORIES } from '@/lib/constants';
+import { getCmsArticles } from '@/lib/cms/adapter';
 
 // Revalidate sitemap every hour
 export const revalidate = 3600;
@@ -62,6 +63,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   } catch (error) {
     console.error('[Sitemap] Failed to query published articles from DB:', error);
+  }
+
+  // 2b. Central CMS articles, served at /article/<slug> too (none when CENTRAL_CMS_URL is unset).
+  // A slug the site already lists is skipped: the site's own article is the one at that address.
+  try {
+    const listed = new Set(articleRoutes.map((route) => route.url));
+    const cmsArticles = await getCmsArticles();
+    for (const article of cmsArticles) {
+      const url = getCanonicalUrl(`/article/${article.slug}`);
+      if (listed.has(url)) continue;
+      listed.add(url);
+      articleRoutes.push({
+        url,
+        lastModified: new Date(article.updatedAt || article.publishedAt),
+        changeFrequency: 'daily',
+        priority: 0.8,
+      });
+    }
+  } catch (error) {
+    console.error('[Sitemap] Failed to add Central CMS articles:', error);
   }
 
   // 3. Editorial Categories

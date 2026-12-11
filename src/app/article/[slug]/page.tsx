@@ -12,7 +12,9 @@ import { SocialShareButtons } from '@/components/public/SocialShareButtons';
 import { AuthorBioCard } from '@/components/public/AuthorBioCard';
 import { RelatedArticles } from '@/components/public/RelatedArticles';
 import { NewsletterBanner } from '@/components/public/NewsletterBanner';
-import { getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/data';
+import { CmsBodySection } from '@/components/public/CmsArticleBody';
+import { getPublicArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/data';
+import { groupBlocksBySection } from '@/lib/cms/adapter';
 import { formatDate, formatReadingTime } from '@/lib/utils';
 import { getCanonicalUrl, DEFAULT_SEO } from '@/lib/seo/config';
 import { NewsArticleJsonLd, BreadcrumbJsonLd } from '@/lib/seo/json-ld';
@@ -36,7 +38,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const article = await getPublicArticleBySlug(slug);
 
   if (!article) {
     return {
@@ -66,21 +68,24 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt || article.publishedAt,
       authors: [article.author.displayName],
-      images: [
-        {
-          url: article.coverImageUrl,
-          alt: article.coverImageAlt || article.title,
-          width: 1200,
-          height: 630,
-        },
-      ],
+      // Central CMS articles usually have no image.
+      ...(article.coverImageUrl && {
+        images: [
+          {
+            url: article.coverImageUrl,
+            alt: article.coverImageAlt || article.title,
+            width: 1200,
+            height: 630,
+          },
+        ],
+      }),
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
       site: DEFAULT_SEO.social.twitter,
-      images: [article.coverImageUrl],
+      ...(article.coverImageUrl && { images: [article.coverImageUrl] }),
     },
   };
 }
@@ -202,11 +207,15 @@ function BodySection({ section, idx }: { section: ArticleSection; idx: number })
 
 export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const article = await getPublicArticleBySlug(slug);
 
   if (!article) {
     notFound();
   }
+
+  // A Central CMS article: its body comes as blocks, and its byline has no profile page.
+  const cms = 'cms' in article ? article.cms : null;
+  const cmsSections = cms ? groupBlocksBySection(cms.blocks) : [];
 
   const relatedArticles = await getRelatedArticles(article.slug, article.category.slug, 3);
 
@@ -254,9 +263,13 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               <div className="lg:col-span-12 mt-10 border-t border-rule pt-4 flex flex-col gap-4 sm:flex-row sm:items-baseline sm:justify-between">
                 <p className="meta leading-relaxed">
                   By{' '}
-                  <Link href={`/author/${article.author.slug}`} className="text-ink link-rule">
-                    {article.author.displayName}
-                  </Link>
+                  {cms ? (
+                    <span className="text-ink">{article.author.displayName}</span>
+                  ) : (
+                    <Link href={`/author/${article.author.slug}`} className="text-ink link-rule">
+                      {article.author.displayName}
+                    </Link>
+                  )}
                   {article.author.title && <span className="hidden md:inline">, {article.author.title}</span>}
                   <span className="mx-2 text-ink-4">·</span>
                   <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
@@ -273,25 +286,27 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               </div>
             </header>
 
-            {/* Lead image */}
-            <figure className="mt-8">
-              <div className="relative aspect-[3/2] md:aspect-[16/9] lg:aspect-[2/1] w-full overflow-hidden rounded-md bg-paper-band">
-                <Image
-                  src={article.coverImageUrl}
-                  alt={article.coverImageAlt}
-                  fill
-                  priority
-                  sizes="(max-width: 1344px) 100vw, 1344px"
-                  className="object-cover img-warm"
-                />
-              </div>
-              {(article.coverImageCaption || article.imageCredit) && (
-                <figcaption className="mt-2.5 flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-6 text-[0.8125rem] leading-snug text-ink-3">
-                  {article.coverImageCaption && <span className="max-w-2xl">{article.coverImageCaption}</span>}
-                  {article.imageCredit && <span className="meta shrink-0">{article.imageCredit}</span>}
-                </figcaption>
-              )}
-            </figure>
+            {/* Lead image (Central CMS articles usually have none) */}
+            {article.coverImageUrl && (
+              <figure className="mt-8">
+                <div className="relative aspect-[3/2] md:aspect-[16/9] lg:aspect-[2/1] w-full overflow-hidden rounded-md bg-paper-band">
+                  <Image
+                    src={article.coverImageUrl}
+                    alt={article.coverImageAlt}
+                    fill
+                    priority
+                    sizes="(max-width: 1344px) 100vw, 1344px"
+                    className="object-cover img-warm"
+                  />
+                </div>
+                {(article.coverImageCaption || article.imageCredit) && (
+                  <figcaption className="mt-2.5 flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-6 text-[0.8125rem] leading-snug text-ink-3">
+                    {article.coverImageCaption && <span className="max-w-2xl">{article.coverImageCaption}</span>}
+                    {article.imageCredit && <span className="meta shrink-0">{article.imageCredit}</span>}
+                  </figcaption>
+                )}
+              </figure>
+            )}
 
             {/* Body */}
             <div className="mt-12 md:mt-16 grid lg:grid-cols-12 lg:gap-x-10">
@@ -323,9 +338,19 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
               <div className="lg:col-span-8 lg:col-start-5 xl:col-span-7 xl:col-start-5">
                 <div className="prose-sft max-w-measure text-[1.125rem] sm:text-[1.1875rem]">
-                  {article.sections.map((section, idx) => (
-                    <BodySection key={idx} section={section} idx={idx} />
-                  ))}
+                  {cms
+                    ? cmsSections.map((section, idx) => (
+                        <CmsBodySection
+                          key={idx}
+                          heading={section.heading}
+                          headingId={section.heading ? sectionId(section.heading, idx) : undefined}
+                          blocks={section.blocks}
+                          isFirst={idx === 0}
+                        />
+                      ))
+                    : article.sections.map((section, idx) => (
+                        <BodySection key={idx} section={section} idx={idx} />
+                      ))}
                 </div>
 
                 <div className="max-w-measure">
@@ -347,7 +372,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                     </div>
                   )}
 
-                  <AuthorBioCard author={article.author} className="mt-12" />
+                  {!cms && <AuthorBioCard author={article.author} className="mt-12" />}
                 </div>
               </div>
             </div>

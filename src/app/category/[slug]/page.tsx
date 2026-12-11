@@ -11,11 +11,12 @@ import { NewsletterBanner } from '@/components/public/NewsletterBanner';
 import { getCanonicalUrl, DEFAULT_SEO } from '@/lib/seo/config';
 import { BreadcrumbJsonLd } from '@/lib/seo/json-ld';
 import {
-  getArticlesByCategory,
+  getPublicArticlesByCategory,
   getCategoryBySlug,
   getAllCategorySlugs,
   getAllCategories,
 } from '@/lib/data';
+import { isCmsArticle, promoteOwnLead } from '@/lib/cms/adapter';
 import { formatDate, formatReadingTime } from '@/lib/utils';
 
 // Next.js ISR: Revalidate category archive every 60 seconds
@@ -81,10 +82,12 @@ export default async function CategoryArchivePage({ params }: CategoryPageProps)
     notFound();
   }
 
-  const [articles, allCategories] = await Promise.all([
-    getArticlesByCategory(category.slug),
+  const [sectionArticles, allCategories] = await Promise.all([
+    getPublicArticlesByCategory(category.slug),
     getAllCategories(),
   ]);
+  // The lead (with its large picture) stays one of the site's own when there is one.
+  const articles = promoteOwnLead(sectionArticles);
 
   const leadArticle = articles[0];
   const columnArticles = articles.slice(1, 4);
@@ -198,9 +201,13 @@ export default async function CategoryArchivePage({ params }: CategoryPageProps)
                         <div className="md:border-l md:border-rule md:pl-6">
                           <p className="font-serif text-lg italic leading-snug text-ink-2">{leadArticle.excerpt}</p>
                           <p className="meta mt-4">
-                            <Link href={`/author/${leadArticle.author.slug}`} className="text-ink-2 hover:text-clay">
-                              {leadArticle.author.displayName}
-                            </Link>
+                            {isCmsArticle(leadArticle) ? (
+                              <span className="text-ink-2">{leadArticle.author.displayName}</span>
+                            ) : (
+                              <Link href={`/author/${leadArticle.author.slug}`} className="text-ink-2 hover:text-clay">
+                                {leadArticle.author.displayName}
+                              </Link>
+                            )}
                             <br />
                             <time dateTime={leadArticle.publishedAt}>{formatDate(leadArticle.publishedAt)}</time> ·{' '}
                             {formatReadingTime(leadArticle.readingTimeMinutes)}

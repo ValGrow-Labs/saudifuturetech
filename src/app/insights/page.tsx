@@ -7,7 +7,8 @@ import { SiteFooter } from '@/components/public/SiteFooter';
 import { MainContainer } from '@/components/public/MainContainer';
 import { CategoryBadge } from '@/components/public/CategoryBadge';
 import { NewsletterBanner } from '@/components/public/NewsletterBanner';
-import { getAllPublishedArticles, getAllCategories } from '@/lib/data';
+import { getPublicArticles, getAllCategories } from '@/lib/data';
+import { promoteOwnLead } from '@/lib/cms/adapter';
 import { BreadcrumbJsonLd } from '@/lib/seo/json-ld';
 import { getCanonicalUrl } from '@/lib/seo/config';
 import { formatDate, formatReadingTime } from '@/lib/utils';
@@ -26,14 +27,15 @@ export const metadata: Metadata = {
 };
 
 export default async function InsightsPage() {
-  const [articles, categories] = await Promise.all([getAllPublishedArticles(), getAllCategories()]);
+  const [articles, categories] = await Promise.all([getPublicArticles(), getAllCategories()]);
 
   const breadcrumbs = [
     { label: 'Home', href: '/' },
     { label: 'Analysis', current: true },
   ];
 
-  const [lead, ...rest] = articles;
+  // The lead (with its large picture) stays one of the site's own when there is one.
+  const [lead, ...rest] = promoteOwnLead(articles);
   const seconds = rest.slice(0, 2);
   const remaining = rest.slice(2);
 

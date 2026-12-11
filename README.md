@@ -62,6 +62,19 @@ All architectural specifications are organized in the [`docs/`](./docs) director
 
 ---
 
+## Central CMS Articles
+
+The public pages can also show the articles our Central CMS publishes for this site (CMS website slug `saudi-future-tech`), next to the site's own.
+
+* **Turn it on:** set `CENTRAL_CMS_URL` (server-only, e.g. `https://cms.example.com`) in the environment. Unset means off: the site shows only its own articles, exactly as before.
+* **Where they appear:** the home page's Latest list, `/latest`, `/insights` and the section pages, newest first. The home lead, front column, briefs, editors' picks and most read, and the lead slot of `/insights` and section pages, stay the site's own. Each CMS article has a page at `/article/<slug>` (the site's own article wins if a slug exists in both) and is in the sitemap. The admin never shows them.
+* **Sections:** CMS `ai-deep-tech` → AI & Deep Tech, `startups-investment` → FinTech, `vision-2030` → Smart Cities & Infra; anything else → AI & Deep Tech.
+* **Freshness and failures:** pages regenerate every 60 seconds. A slow or unreachable CMS is given up on after 3 seconds and the pages render with the site's own articles.
+* **Images:** CMS articles usually have none. To show CMS images, set `CENTRAL_CMS_MEDIA_ORIGIN` at build time; it is added to the CSP `img-src` and the `next/image` hosts (unset leaves both unchanged).
+* **Code:** `src/lib/cms/` (`cms-client.ts` is copied unchanged from the Central CMS repo; `adapter.ts` maps CMS articles to this site's article shape), `src/lib/data/cms.ts` (public readers) and `src/components/public/CmsArticleBody.tsx` (renders the body from plain data; no CMS HTML is injected). Tests: `npm test`.
+
+---
+
 ## Implementation Phases
 
 * **P0 — Project Discovery & Architecture** *(Completed)*

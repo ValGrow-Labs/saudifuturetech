@@ -6,7 +6,7 @@ import { MainContainer } from '@/components/public/MainContainer';
 import Link from 'next/link';
 import { NewsletterBanner } from '@/components/public/NewsletterBanner';
 import { LatestArticlesClient } from './LatestArticlesClient';
-import { getAllPublishedArticles, getAllCategories } from '@/lib/data';
+import { getPublicArticles, getAllCategories } from '@/lib/data';
 import { getCanonicalUrl, DEFAULT_SEO } from '@/lib/seo/config';
 import { BreadcrumbJsonLd } from '@/lib/seo/json-ld';
 
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 
 export default async function LatestPage() {
   const [articles, categories] = await Promise.all([
-    getAllPublishedArticles(),
+    getPublicArticles(),
     getAllCategories(),
   ]);
 

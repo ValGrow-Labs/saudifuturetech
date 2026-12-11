@@ -99,7 +99,8 @@ export const NewsArticleJsonLd: React.FC<NewsArticleJsonLdProps> = ({ article })
     },
     headline: article.seoTitle || article.title,
     description: article.seoDescription || article.excerpt,
-    image: [article.coverImageUrl],
+    // Central CMS articles may have no image, and their bylines have no role or profile page.
+    ...(article.coverImageUrl && { image: [article.coverImageUrl] }),
     datePublished: article.publishedAt,
     dateModified: article.updatedAt || article.publishedAt,
     articleSection: article.category.name,
@@ -108,8 +109,8 @@ export const NewsArticleJsonLd: React.FC<NewsArticleJsonLdProps> = ({ article })
     author: {
       '@type': 'Person',
       name: article.author.displayName,
-      jobTitle: article.author.title,
-      url: getCanonicalUrl(`/author/${article.author.slug}`),
+      ...(article.author.title && { jobTitle: article.author.title }),
+      ...(article.author.slug && { url: getCanonicalUrl(`/author/${article.author.slug}`) }),
       ...(article.author.avatarUrl && { image: article.author.avatarUrl }),
     },
     publisher: {

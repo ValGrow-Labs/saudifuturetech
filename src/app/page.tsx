@@ -20,7 +20,9 @@ import {
   getEditorsPickArticles,
   getTrendingArticles,
   getAllCategories,
+  getPublicCmsArticles,
 } from '@/lib/data';
+import { mergeArticles } from '@/lib/cms/adapter';
 import { getOpportunities, getStartups, getInvestors } from '@/lib/founder-intelligence';
 import {
   SAMPLE_FEATURED_ARTICLE,
@@ -68,7 +70,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [featured, secondary, editorsPick, trending, categories, rawOpportunities, rawStartups, investors] = await Promise.all([
+  const [featured, secondary, editorsPick, trending, categories, rawOpportunities, rawStartups, investors, cmsArticles] = await Promise.all([
     getFeaturedArticle(),
     getSecondaryArticles(9),
     getEditorsPickArticles(4),
@@ -77,6 +79,7 @@ export default async function HomePage() {
     orEmpty(getOpportunities()),
     orEmpty(getStartups()),
     orEmpty(getInvestors()),
+    getPublicCmsArticles(),
   ]);
 
   const lead = featured ?? SAMPLE_FEATURED_ARTICLE;
@@ -101,6 +104,10 @@ export default async function HomePage() {
     if (glance.length < 5) glance.push(a);
     else if (belowLead.length < 2) belowLead.push(a);
   }
+
+  // The Latest list also carries Central CMS articles, newest first, up to five items (the most the
+  // list showed before). The lead, front column, briefs and editors' picks stay the site's own.
+  const latestWithCms = mergeArticles(latest, cmsArticles).slice(0, Math.max(latest.length, 5));
 
   const mostRead = trending.length
     ? trending.map((a) => ({ title: a.title, slug: a.slug, category: a.category.name }))
@@ -178,7 +185,7 @@ export default async function HomePage() {
             </Reveal>
           )}
           <Reveal>
-            <LatestAndMostRead latest={latest} mostRead={mostRead} />
+            <LatestAndMostRead latest={latestWithCms} mostRead={mostRead} />
           </Reveal>
         </MainContainer>
         <Reveal>
