@@ -24,6 +24,20 @@ import { formatDate, formatReadingTime } from '@/lib/utils';
 // Next.js ISR: Revalidate category archive every 60 seconds
 export const revalidate = 60;
 
+/**
+ * The sector's ecosystem register is optional on a section page. If the database can't be reached
+ * (e.g. during a build with no DB), render the page without it instead of failing, as the home
+ * page does; ISR fills it in on the next revalidation.
+ */
+async function orEmpty<T>(p: Promise<T[]>): Promise<T[]> {
+  try {
+    return await p;
+  } catch (error) {
+    console.warn('[CategoryPage] directory query failed, rendering without it:', String(error).slice(0, 200));
+    return [];
+  }
+}
+
 interface CategoryPageProps {
   params: Promise<{
     slug: string;
@@ -90,8 +104,8 @@ export default async function CategoryArchivePage({ params }: CategoryPageProps)
   const [sectionArticles, allCategories, categoryStartups, categoryOpportunities] = await Promise.all([
     getPublicArticlesByCategory(category.slug),
     getAllCategories(),
-    getStartups({ categorySlug: category.slug }),
-    getOpportunities({ categorySlug: category.slug }),
+    orEmpty(getStartups({ categorySlug: category.slug })),
+    orEmpty(getOpportunities({ categorySlug: category.slug })),
   ]);
   // The lead (with its large picture) stays one of the site's own when there is one.
   const articles = promoteOwnLead(sectionArticles);
