@@ -1,6 +1,8 @@
 import prisma from '@/lib/prisma';
 import { ArticleDetail } from '@/types';
 import { mapPrismaArticleToArticleDetail } from './mappers';
+import { getCentralArticleBySlug, getCentralArticles } from './central';
+import { mergeBySlug } from '@/lib/central-cms';
 import {
   getAllArticles as getStaticAllArticles,
   getArticleBySlug as getStaticArticleBySlug,
@@ -24,7 +26,7 @@ const defaultArticleInclude = {
  * Fetch a single published article by its unique slug.
  * Excludes drafts, scheduled, and archived articles.
  */
-export async function getArticleBySlug(slug: string): Promise<ArticleDetail | null> {
+async function localGetArticleBySlug(slug: string): Promise<ArticleDetail | null> {
   try {
     const article = await prisma.article.findFirst({
       where: {
@@ -46,7 +48,7 @@ export async function getArticleBySlug(slug: string): Promise<ArticleDetail | nu
 /**
  * Fetch all published articles sorted chronologically by publication date descending.
  */
-export async function getAllPublishedArticles(): Promise<ArticleDetail[]> {
+async function localGetAllPublishedArticles(): Promise<ArticleDetail[]> {
   try {
     const articles = await prisma.article.findMany({
       where: {
@@ -173,7 +175,7 @@ export async function getTrendingArticles(limit = 5): Promise<ArticleDetail[]> {
 /**
  * Fetch articles belonging to a specific category slug.
  */
-export async function getArticlesByCategory(categorySlug: string): Promise<ArticleDetail[]> {
+async function localGetArticlesByCategory(categorySlug: string): Promise<ArticleDetail[]> {
   try {
     const articles = await prisma.article.findMany({
       where: {
@@ -319,3 +321,28 @@ export async function getAllArticleSlugs(): Promise<string[]> {
   }
 }
 
+
+// --- Central CMS (optional; off unless CENTRAL_CMS_API_URL is set) -----------------------------
+// Approved, published, unexpired Saudi Future Tech articles from the central platform are added
+// after this site's own articles. Local articles win on a slug clash; API failures add nothing.
+
+/**
+ * Fetch a single published article by its unique slug.
+ * Excludes drafts, scheduled, and archived articles.
+ */
+export async function getArticleBySlug(slug: string): Promise<ArticleDetail | null> {
+  return (await localGetArticleBySlug(slug)) ?? (await getCentralArticleBySlug(slug));
+}
+
+/**
+ * Fetch all published articles sorted chronologically by publication date descending.
+ */
+export async function getAllPublishedArticles(): Promise<ArticleDetail[]> {
+  const [local, central] = await Promise.all([localGetAllPublishedArticles(), getCentralArticles()]);
+  return mergeBySlug(local, central).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+}
+
+export async function getArticlesByCategory(categorySlug: string): Promise<ArticleDetail[]> {
+  const [local, central] = await Promise.all([localGetArticlesByCategory(categorySlug), getCentralArticles()]);
+  return mergeBySlug(local, central.filter((a) => a.category.slug === categorySlug));
+}

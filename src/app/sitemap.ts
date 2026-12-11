@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import prisma from '@/lib/prisma';
 import { getCanonicalUrl } from '@/lib/seo/config';
 import { EDITORIAL_CATEGORIES } from '@/lib/constants';
+import { fetchCentralArticles } from '@/lib/central-cms';
 
 // Revalidate sitemap every hour via Next.js ISR
 export const revalidate = 3600;
@@ -97,6 +98,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }));
     } catch (error) {
       console.warn('[Sitemap] Failed to query published articles from DB:', error);
+    }
+
+    // 2b. Central CMS articles (only published and within their 7-day window; [] when not configured)
+    const knownArticleUrls = new Set(articleRoutes.map((r) => r.url));
+    for (const article of await fetchCentralArticles()) {
+      const url = getCanonicalUrl(`/article/${article.slug}`);
+      if (knownArticleUrls.has(url)) continue;
+      articleRoutes.push({
+        url,
+        lastModified: new Date(article.updatedAt ?? article.publishedAt),
+        changeFrequency: 'daily',
+        priority: 0.85,
+      });
     }
 
     // 3. Published Startups Directory
