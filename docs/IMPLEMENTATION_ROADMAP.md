@@ -179,7 +179,7 @@ flowchart LR
 * **Objective:** Optimize Core Web Vitals, implement automated schema metadata, harden system security, and configure analytics.
 * **Tasks:**
   1. Implement Next.js dynamic `generateMetadata()` on all article, category, and author pages.
-  2. Generate OpenGraph and Twitter card dynamic preview images (`@vercel/og`).
+  2. Generate OpenGraph and Twitter card dynamic preview images (`next/og`).
   3. Inject Schema.org `NewsArticle` and `Organization` JSON-LD structured data.
   4. Implement dynamic XML sitemap (`app/sitemap.ts`) and `robots.txt` (`app/robots.ts`).
   5. Configure Next.js image optimization with AVIF/WebP formats and responsive `sizes`.
@@ -198,14 +198,14 @@ flowchart LR
 ---
 
 ## Phase 8: Testing & Deployment
-* **Objective:** Execute comprehensive end-to-end testing, configure production DNS on `saudifuturetech.com`, connect Vercel hosting, and launch the live publication.
+* **Objective:** Execute comprehensive end-to-end testing, configure production DNS on `saudifuturetech.com`, connect Coolify hosting, and launch the live publication.
 * **Tasks:**
   1. Execute automated unit and integration tests (Vitest / Playwright).
   2. Perform cross-browser and mobile device verification (Safari, Chrome, Firefox, Edge, iOS, Android).
   3. Perform editorial load and stress testing on database connection pool.
-  4. Verify production environment variables on Vercel (`DATABASE_URL`, `AUTH_SECRET`, `CLOUDINARY_*`, `RESEND_API_KEY`).
-  5. Configure DNS A and CNAME records at domain registrar for `saudifuturetech.com` pointing to Vercel Anycast IP.
-  6. Provision automatic SSL/TLS certificate through Let's Encrypt / Vercel.
+  4. Verify production environment variables in Coolify (`DATABASE_URL`, `AUTH_SECRET`, `CLOUDINARY_*`, `RESEND_API_KEY`).
+  5. Configure DNS A and CNAME records at domain registrar for `saudifuturetech.com` pointing to the Coolify server (through Cloudflare).
+  6. Provision automatic SSL/TLS certificate through Let's Encrypt (Coolify) and Cloudflare.
   7. Execute production database seed with initial editorial articles.
   8. Conduct post-launch smoke tests and verify live search indexing.
 * **Expected Output:**

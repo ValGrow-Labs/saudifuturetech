@@ -57,7 +57,7 @@ This command:
 4. Generates the latest `@prisma/client` TypeScript types into `node_modules/@prisma/client`.
 
 ### Applying Migrations in CI/CD or Production
-In production deployment pipelines (e.g., Vercel, Railway, Docker):
+In production deployment pipelines (e.g., Coolify, Docker):
 
 ```bash
 npx prisma migrate deploy
@@ -114,6 +114,6 @@ Opens at `http://localhost:5555`.
 
 ## 6. Connection Pooling & Production Considerations
 
-1. **Serverless Scaling:** When deploying to serverless platforms like Vercel, direct PostgreSQL connections can quickly exhaust connection pools during traffic spikes. Always enable connection pooling (PgBouncer, Supabase Pooler, or Neon pooling on port 6543).
+1. **Connection Limits:** When running several app instances or serverless functions, direct PostgreSQL connections can quickly exhaust connection pools during traffic spikes. Always enable connection pooling (PgBouncer, Supabase Pooler, or Neon pooling on port 6543).
 2. **Global Client Singleton:** In Next.js development with Fast Refresh (HMR), `src/lib/prisma.ts` preserves a single instance attached to `globalThis` to prevent connection leaks.
 

@@ -8,14 +8,14 @@
 
 ## 1. High-Level Architecture Overview
 
-Saudi Future Tech utilizes a unified, server-rendered Next.js monolithic architecture hosted on the Vercel Edge Network, connected to a managed PostgreSQL cluster with persistent media storage on Cloudinary.
+Saudi Future Tech utilizes a unified, server-rendered Next.js monolithic architecture hosted on Coolify behind Cloudflare, connected to a managed PostgreSQL cluster with persistent media storage on Cloudinary.
 
 ```mermaid
 flowchart TD
     subgraph Clients["Clients & Edge Network"]
         Reader["Public Reader (Browser/Mobile)"]
         AdminUser["Editorial Staff (/admin)"]
-        EdgeCDN["Vercel Edge Network (Global CDN / ISR Cache)"]
+        EdgeCDN["Cloudflare (CDN) + Next.js ISR Cache on Coolify"]
     end
 
     subgraph AppRouter["Next.js 15 Application (App Router)"]
@@ -75,7 +75,7 @@ flowchart TD
 
 ### 2.2. Edge & Caching Layer
 * **Incremental Static Regeneration (ISR):**
-  * Articles and categories are statically rendered and cached across Vercel’s global Edge nodes.
+  * Articles and categories are statically rendered and cached by Next.js (ISR) on the Coolify server.
   * Stale-while-revalidate strategy: Initial responses are served instantaneously from edge cache (sub-50ms).
   * **On-Demand Cache Revalidation:** When an article is published or edited in `/admin`, the server executes:
     ```typescript

@@ -32,7 +32,7 @@ The technical foundation of **Saudi Future Tech** is governed by four core princ
 | **Rich Text Editor** | **Tiptap** | v2.x (ProseMirror engine) | Headless, customizable WYSIWYG editor for articles |
 | **Media & Asset CDN**| **Cloudinary** (or S3/R2) | Managed CDN & Transformations | On-the-fly image optimization, responsive formatting (WebP/AVIF) |
 | **Email / Newsletter**| **Resend** | REST API & React Email | Transactional emails and weekly newsletter dispatch |
-| **Hosting & Edge CDN**| **Vercel** | Enterprise/Pro Edge Network | Automated git deployments, global edge caching, serverless compute |
+| **Hosting & Edge CDN**| **Coolify** + **Cloudflare** | Self-hosted Docker on our server | Automated git deployments from `main`, Cloudflare CDN in front |
 | **Database Hosting** | **Neon / Supabase** | Managed PostgreSQL | Serverless PostgreSQL with pooling, point-in-time recovery |
 | **Code Quality** | **ESLint & Prettier** | Modern flat config | Automated linting, code styling, and import sorting |
 
@@ -47,7 +47,7 @@ The technical foundation of **Saudi Future Tech** is governed by four core princ
   * **Unified Server Actions:** Admin operations (publishing, editing, uploading) use native React Server Actions, eliminating the need to write boilerplate REST/GraphQL controllers.
 * **Alternative Considered:**
   * *Astro:* Exceptional for static blogs, but building a full-featured authenticated admin CMS with live collaborative drafts inside Astro requires introducing third-party React micro-apps or external headless CMS setups. Next.js App Router handles both the ultra-fast public portal and the complex admin panel in one unified environment.
-  * *Remix / React Router v7:* Strong server-side data fetching, but lacks the native global edge ISR caching primitives that Vercel provides out-of-the-box for high-traffic media portals.
+  * *Remix / React Router v7:* Strong server-side data fetching, but lacks the built-in ISR caching primitives that Next.js provides for high-traffic media portals.
 
 ---
 
@@ -101,12 +101,12 @@ The technical foundation of **Saudi Future Tech** is governed by four core princ
 
 ---
 
-### 3.7. Hosting & Deployment: Vercel + Managed Serverless Postgres
-* **Why Vercel?**
-  * First-party hosting for Next.js App Router.
-  * Instant global Edge Network with Anycast DNS.
-  * Automated preview deployments on every Git pull request.
-  * Native support for `revalidateTag()` cache invalidation across all edge nodes worldwide within milliseconds.
+### 3.7. Hosting & Deployment: Coolify + Managed Postgres
+* **Why Coolify?**
+  * Self-hosted on our own server, alongside the team's other sites and the Central CMS.
+  * Cloudflare in front for CDN, DNS and TLS.
+  * Automatic deployment on every push to `main`.
+  * Next.js `revalidateTag()` cache invalidation works as on any Node.js server.
 * **Managed Postgres Pairings:**
   * **Neon** or **Supabase**: Both provide managed PostgreSQL with built-in connection pooling (PgBouncer), SSL enforcement, daily automated backups, and serverless auto-scaling.
 

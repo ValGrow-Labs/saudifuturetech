@@ -25,7 +25,7 @@ All architectural specifications are organized in the [`docs/`](./docs) director
 | Document | Description |
 | :--- | :--- |
 | **[`docs/PROJECT_BRIEF.md`](./docs/PROJECT_BRIEF.md)** | Product vision, target audience personas, editorial pillars, and brand positioning. |
-| **[`docs/TECH_STACK.md`](./docs/TECH_STACK.md)** | Evaluation of Next.js 15, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Auth.js, and Vercel. |
+| **[`docs/TECH_STACK.md`](./docs/TECH_STACK.md)** | Evaluation of Next.js 15, TypeScript, Tailwind CSS, shadcn/ui, PostgreSQL, Prisma, Auth.js, and hosting. |
 | **[`docs/SYSTEM_ARCHITECTURE.md`](./docs/SYSTEM_ARCHITECTURE.md)** | Multi-tier system architecture, ISR caching, publishing state machine, RBAC, and media pipelines. |
 | **[`docs/DATABASE_DESIGN.md`](./docs/DATABASE_DESIGN.md)** | Complete Entity-Relationship Diagram (ERD), table definitions, indexes, constraints, and Prisma schema. |
 | **[`docs/DESIGN_SYSTEM.md`](./docs/DESIGN_SYSTEM.md)** | Brand color tokens (`#071521`, `#102B35`, `#B7F36B`, `#F3F5F2`), typography (Manrope & Inter), and UI component specs. |
@@ -47,7 +47,7 @@ All architectural specifications are organized in the [`docs/`](./docs) director
 * **Editorial Editor:** Tiptap WYSIWYG
 * **Media & Asset CDN:** Cloudinary (Direct signed client-to-cloud uploads)
 * **Email & Newsletter:** Resend API
-* **Hosting & CDN:** Vercel Edge Network
+* **Hosting & CDN:** Coolify (self-hosted) behind Cloudflare
 
 ---
 

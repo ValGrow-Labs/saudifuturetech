@@ -14,7 +14,7 @@ Articles configured for scheduled release are maintained in the database with st
 
 ```mermaid
 flowchart TD
-    A["Scheduled Article in DB<br/>status: SCHEDULED, scheduledFor: T"] --> B["Cron Job Trigger<br/>(Vercel Cron / External HTTP Worker)"]
+    A["Scheduled Article in DB<br/>status: SCHEDULED, scheduledFor: T"] --> B["Cron Job Trigger<br/>(Coolify Scheduled Task / External HTTP Worker)"]
     B --> C["/api/cron/publish-scheduled<br/>(Verifies Bearer CRON_SECRET)"]
     C --> D["publishScheduledArticles() Core Function"]
     D --> E{"Query Eligible Articles<br/>status == SCHEDULED && scheduledFor <= now()"}
@@ -99,18 +99,15 @@ Editors and administrators can trigger an immediate check directly from the Admi
 
 ## 4. Production Cron Configuration
 
-### Vercel Cron Configuration (`vercel.json`)
-```json
-{
-  "crons": [
-    {
-      "path": "/api/cron/publish-scheduled",
-      "schedule": "* * * * *"
-    }
-  ]
-}
-```
-*Note: Vercel automatically sends the `CRON_SECRET` environment variable in the `Authorization` header on every invocation.*
+### Coolify Scheduled Task (production)
+In Coolify, open the Saudi Future Tech application, then **Scheduled Tasks → Add**:
+
+| Name | Command | Frequency |
+|---|---|---|
+| Publish scheduled articles | `node -e "fetch('http://localhost:'+(process.env.PORT??3000)+'/api/cron/publish-scheduled',{method:'POST',headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>console.log(r.status))"` | `* * * * *` |
+
+The task runs inside the application's container, so it reaches the app on `localhost`. Set `CRON_SECRET` in the application's
+Environment Variables first: without it the route falls back to a development secret.
 
 ### Linux / Crontab Configuration
 ```crontab

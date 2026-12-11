@@ -13,7 +13,7 @@ Before implementation proceeds into Phase 4 (Database), Phase 6 (Publishing & Me
 | Service / Resource | Purpose | Required By Phase | Status / Action Item |
 | :--- | :--- | :--- | :--- |
 | **Domain Registrar** | Access to DNS management for `saudifuturetech.com` | Phase 8 | **Pending:** Registrar credentials or nameserver delegation required. |
-| **Hosting Platform (Vercel)** | Next.js application hosting, Edge CDN, and SSL certificates | Phase 1 / Phase 8 | **Pending:** Vercel team/account setup required. |
+| **Hosting Platform (Coolify)** | Next.js application hosting and SSL certificates, behind Cloudflare | Phase 1 / Phase 8 | **Done:** the site runs on the team's Coolify server. |
 | **Managed PostgreSQL** | Relational database (Neon, Supabase, or AWS RDS) | Phase 4 | **Pending:** PostgreSQL 16+ instance with connection pooling needed. |
 | **Media CDN (Cloudinary)** | Cloudinary account for signed direct image uploads and transformations | Phase 5 / Phase 6 | **Pending:** Cloud name, API Key, and API Secret needed. |
 | **Transactional Email (Resend)**| Double opt-in newsletter confirmation and editorial alerts | Phase 6 | **Pending:** Resend account and DNS domain verification for sender. |
@@ -101,8 +101,8 @@ When registrar access is obtained in Phase 8, the following DNS records will be 
 
 | Record Type | Host / Name | Target / Value | TTL | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **A** | `@` (Apex) | `76.76.21.21` (Vercel Anycast IP) | 3600 | Apex domain routing |
-| **CNAME** | `www` | `cname.vercel-dns.com.` | 3600 | Subdomain redirect to apex |
+| **A** | `@` (Apex) | The Coolify server's IP (proxied through Cloudflare) | 3600 | Apex domain routing |
+| **CNAME** | `www` | `saudifuturetech.com.` | 3600 | Subdomain redirect to apex |
 | **TXT** | `@` | `resend._domainkey...` | 3600 | SPF / DKIM verification for newsletter delivery |
 | **CNAME** | `resend._domainkey` | `dkim.resend.com.` | 3600 | Resend email authentication |
 | **TXT** | `_dmarc` | `v=DMARC1; p=quarantine;` | 3600 | Email deliverability & anti-spoofing policy |
@@ -115,9 +115,9 @@ When registrar access is obtained in Phase 8, the following DNS records will be 
    * `.env`, `.env.local`, `.env.production` are strictly ignored via `.gitignore`.
    * Any developer or agent who commits a plain-text secret must immediately invalidate and rotate the credential.
 2. **Encrypted Production Storage:**
-   * All production environment variables will be injected via Vercel’s encrypted environment variable dashboard.
+   * All production environment variables are set in the application's Environment Variables in Coolify.
    * Preview deployments will utilize isolated staging database credentials to prevent test operations from polluting production records.
 3. **Database Access Security:**
    * Production PostgreSQL will require SSL connection (`sslmode=require`).
-   * Direct connection ports will be firewalled, allowing incoming traffic exclusively from Vercel edge function IP ranges or secured via SSL certificate verification.
+   * Direct connection ports will be firewalled, allowing incoming traffic exclusively from the Coolify server or secured via SSL certificate verification.
 
