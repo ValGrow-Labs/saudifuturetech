@@ -16,7 +16,7 @@ import { CmsBodySection } from '@/components/public/CmsArticleBody';
 import { getPublicArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/data';
 import { groupBlocksBySection } from '@/lib/cms/adapter';
 import { formatDate, formatReadingTime } from '@/lib/utils';
-import { getCanonicalUrl, DEFAULT_SEO } from '@/lib/seo/config';
+import { getCanonicalUrl, DEFAULT_SEO, DEFAULT_OG_IMAGE } from '@/lib/seo/config';
 import { NewsArticleJsonLd, BreadcrumbJsonLd } from '@/lib/seo/json-ld';
 import type { ArticleSection } from '@/types';
 
@@ -48,18 +48,19 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     };
   }
 
-  const title = `${article.seoTitle || article.title} | ${DEFAULT_SEO.siteName}`;
+  const articleTitle = article.seoTitle || article.title;
+  const ogTitle = `${articleTitle} | ${DEFAULT_SEO.siteName}`;
   const description = article.seoDescription || article.excerpt;
   const articleUrl = getCanonicalUrl(`/article/${article.slug}`);
 
   return {
-    title,
+    title: articleTitle,
     description,
     alternates: {
       canonical: articleUrl,
     },
     openGraph: {
-      title,
+      title: ogTitle,
       description,
       url: articleUrl,
       siteName: DEFAULT_SEO.siteName,
@@ -68,24 +69,24 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt || article.publishedAt,
       authors: [article.author.displayName],
-      // Central CMS articles usually have no image.
-      ...(article.coverImageUrl && {
-        images: [
-          {
-            url: article.coverImageUrl,
-            alt: article.coverImageAlt || article.title,
-            width: 1200,
-            height: 630,
-          },
-        ],
-      }),
+      // Central CMS articles usually have no image: they get the site's default card image.
+      images: article.coverImageUrl
+        ? [
+            {
+              url: article.coverImageUrl,
+              alt: article.coverImageAlt || article.title,
+              width: 1200,
+              height: 630,
+            },
+          ]
+        : [DEFAULT_OG_IMAGE],
     },
     twitter: {
       card: 'summary_large_image',
-      title,
+      title: ogTitle,
       description,
       site: DEFAULT_SEO.social.twitter,
-      ...(article.coverImageUrl && { images: [article.coverImageUrl] }),
+      images: [article.coverImageUrl || DEFAULT_OG_IMAGE.url],
     },
   };
 }
@@ -113,7 +114,7 @@ function BodySection({ section, idx }: { section: ArticleSection; idx: number })
       )}
 
       {section.subheading && (
-        <p className="-mt-2 mb-5 font-serif italic text-[1.1875rem] leading-snug text-ink-3">{section.subheading}</p>
+        <h3 className="-mt-2 mb-5 font-serif italic text-[1.1875rem] leading-snug text-ink-3">{section.subheading}</h3>
       )}
 
       {section.paragraphs.map((para, pIdx) => (

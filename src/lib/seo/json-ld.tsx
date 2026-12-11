@@ -1,5 +1,5 @@
 import React from 'react';
-import { getBaseUrl, getCanonicalUrl, DEFAULT_SEO } from './config';
+import { getBaseUrl, getCanonicalUrl, DEFAULT_SEO, DEFAULT_OG_IMAGE } from './config';
 import { ArticleDetail, AuthorItem } from '@/types';
 
 /**
@@ -99,8 +99,9 @@ export const NewsArticleJsonLd: React.FC<NewsArticleJsonLdProps> = ({ article })
     },
     headline: article.seoTitle || article.title,
     description: article.seoDescription || article.excerpt,
-    // Central CMS articles may have no image, and their bylines have no role or profile page.
-    ...(article.coverImageUrl && { image: [article.coverImageUrl] }),
+    // Central CMS articles may have no image (they use the site's default card image, as their
+    // og:image does), and their bylines have no role or profile page.
+    image: [article.coverImageUrl || `${baseUrl}${DEFAULT_OG_IMAGE.url}`],
     datePublished: article.publishedAt,
     dateModified: article.updatedAt || article.publishedAt,
     articleSection: article.category.name,
@@ -201,6 +202,146 @@ export const BreadcrumbJsonLd: React.FC<BreadcrumbJsonLdProps> = ({ items }) => 
       name: item.label,
       ...(item.href && { item: getCanonicalUrl(item.href) }),
     })),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+};
+
+interface StartupJsonLdProps {
+  startup: {
+    name: string;
+    slug: string;
+    tagline?: string | null;
+    description: string;
+    logoUrl?: string | null;
+    websiteUrl?: string | null;
+    hqCity?: string | null;
+    foundingYear?: number | null;
+  };
+}
+
+/**
+ * Corporation Schema for Verified Saudi Startups
+ */
+export const StartupJsonLd: React.FC<StartupJsonLdProps> = ({ startup }) => {
+  const profileUrl = getCanonicalUrl(`/startup/${startup.slug}`);
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'Corporation',
+    name: startup.name,
+    description: startup.tagline || startup.description,
+    url: startup.websiteUrl || profileUrl,
+    mainEntityOfPage: profileUrl,
+    ...(startup.logoUrl && {
+      logo: startup.logoUrl.startsWith('http') ? startup.logoUrl : `${getBaseUrl()}${startup.logoUrl}`,
+    }),
+    ...(startup.foundingYear && {
+      foundingDate: `${startup.foundingYear}`,
+    }),
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: startup.hqCity || 'Riyadh',
+      addressCountry: 'SA',
+    },
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+};
+
+interface OpportunityJsonLdProps {
+  opportunity: {
+    title: string;
+    slug: string;
+    organization: string;
+    description: string;
+    category?: string | null;
+    applicationUrl?: string | null;
+    location?: string | null;
+    deadline?: string | Date | null;
+  };
+}
+
+/**
+ * GovernmentService Schema for Verified Saudi Grants & Acceleration Programs
+ */
+export const OpportunityJsonLd: React.FC<OpportunityJsonLdProps> = ({ opportunity }) => {
+  const pageUrl = getCanonicalUrl(`/opportunity/${opportunity.slug}`);
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'GovernmentService',
+    name: opportunity.title,
+    description: opportunity.description,
+    url: pageUrl,
+    provider: {
+      '@type': 'Organization',
+      name: opportunity.organization,
+    },
+    serviceType: opportunity.category || 'Startup Grant & Acceleration Program',
+    areaServed: {
+      '@type': 'Country',
+      name: 'Saudi Arabia',
+    },
+    ...(opportunity.applicationUrl && {
+      termsOfService: opportunity.applicationUrl,
+    }),
+  };
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+    />
+  );
+};
+
+interface InvestorJsonLdProps {
+  investor: {
+    name: string;
+    slug: string;
+    description: string;
+    type?: string | null;
+    logoUrl?: string | null;
+    websiteUrl?: string | null;
+    hqLocation?: string | null;
+    isCmaAuthorized?: boolean;
+    cmaLicenseNumber?: string | null;
+  };
+}
+
+/**
+ * FinancialService Schema for Regulated Saudi Venture Capital & Investors
+ */
+export const InvestorJsonLd: React.FC<InvestorJsonLdProps> = ({ investor }) => {
+  const profileUrl = getCanonicalUrl(`/investor/${investor.slug}`);
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'FinancialService',
+    name: investor.name,
+    description: investor.description,
+    url: investor.websiteUrl || profileUrl,
+    mainEntityOfPage: profileUrl,
+    ...(investor.logoUrl && {
+      logo: investor.logoUrl.startsWith('http') ? investor.logoUrl : `${getBaseUrl()}${investor.logoUrl}`,
+    }),
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: investor.hqLocation || 'Riyadh',
+      addressCountry: 'SA',
+    },
+    areaServed: {
+      '@type': 'Country',
+      name: 'Saudi Arabia',
+    },
   };
 
   return (
